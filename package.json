@@ -1,0 +1,16 @@
+{
+  "name": "folio-finance",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "dev": "node scripts/start.mjs --dev",
+    "build": "node web/node_modules/next/dist/bin/next build web --webpack",
+    "test": "node --test test/*.test.mjs",
+    "start": "node scripts/start.mjs",
+    "test:live": "node --env-file=.env.local --env-file-if-exists=.env.services.local test/local-stack.mjs"
+  }
+}

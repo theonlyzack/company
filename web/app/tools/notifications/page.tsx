@@ -1,0 +1,17 @@
+'use client';
+import {useState} from 'react';
+import {Bell,RefreshCw} from 'lucide-react';
+import {PageHeader,Card,Button,Badge,EmptyState} from '@/components/ui';
+import {useTool,Feedback,Surface,readDemo,writeDemo,rules,api,type Rule,type Notice} from '../shared';
+import {useFinance,cash} from '@/lib/finance';
+export default function Notifications(){
+ const t=useTool<{notifications:Notice[]}>('notifications',()=>({notifications:readDemo('notifications',[])}));
+ const {state}=useFinance();const [status,setStatus]=useState('');const [unread,setUnread]=useState(false);
+ async function refresh(){await t.run(async()=>{if(t.demo){const active=readDemo<Rule[]>('rules',rules).filter(r=>r.enabled),seen=readDemo<Notice[]>('notifications',[]);let added=0;
+ for(const r of active){const table=({recurring:'transactions',budget:'budgets',savings:'savings_rules',promotion:'shopping_items',rent:'listing_favorites',milestone:'savings_goals',research:'watchlist_items'})[r.kind];const records=state?.tables[table??'']||[];if(!records.length)continue;const id='demo-'+r.kind+'-'+new Date().toISOString().slice(0,7);if(seen.some(n=>n.id===id))continue;
+ const body=r.kind==='budget'?'Your sample budget includes '+records.length+' categories. Review available headroom before spending.':r.kind==='milestone'?'Review sample progress toward '+String(records[0].name)+': '+cash(records[0].saved_amount,String(records[0].currency))+' saved.':'Review '+records.length+' sample records for this check.';seen.unshift({id,title:r.title,body,destination:({recurring:'/expenses',budget:'/budgets',savings:'/savings',promotion:'/modules/shopping',rent:'/modules/rent',milestone:'/savings',research:'/modules/investments'})[r.kind]??'/dashboard',read_at:null,created_at:new Date().toISOString()});added++;}
+ writeDemo('notifications',seen);setStatus(added+' new sample notifications.');}else{const response=await api<{created:number}>('notifications/refresh',{});setStatus(response.created+' new notifications.');}})}
+ async function mark(n:Notice){await t.run(async()=>{if(t.demo)writeDemo('notifications',t.data?.notifications.map(v=>v.id===n.id?{...v,read_at:new Date().toISOString()}:v));else await api('notifications/'+n.id+'/read',{});})}
+ const list=t.data?.notifications.filter(n=>!unread||!n.read_at)??[];
+ return <Surface><PageHeader eyebrow="Workspace activity" title="Notifications" description="Updates from the financial checks you have enabled."><Button variant="outline" disabled={t.busy} onClick={()=>void refresh()}><RefreshCw size={16}/>Run enabled checks</Button></PageHeader><Feedback error={t.error} loaded={!!t.data} reload={t.reload}/>{status&&<p role="status">{status}</p>}{t.data&&<Card className="tool-box"><div className="tool-section"><div className="tool-meta"><Bell size={18}/><h2>Inbox</h2></div><label className="tool-check"><input type="checkbox" checked={unread} onChange={e=>setUnread(e.target.checked)}/>Unread only</label></div>{list.length?list.map(n=><div className="tool-line" key={n.id}><div className="tool-stack"><h3>{n.title} {!n.read_at&&<Badge>New</Badge>}</h3><p>{n.body}</p><small>{new Date(n.created_at).toLocaleString()}</small><a href={t.href(n.destination)}>View details</a></div>{!n.read_at&&<Button variant="ghost" disabled={t.busy} onClick={()=>void mark(n)}>Mark read</Button>}</div>):<EmptyState title="Your inbox is clear" description="Enable the checks you want to run, then refresh your inbox."><a href={t.href('/tools/automation')}>Choose automation rules</a></EmptyState>}</Card>}</Surface>;
+}

@@ -1,0 +1,8 @@
+services:
+  folio:
+    build: .
+    env_file:
+      - .env.production
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped

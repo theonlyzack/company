@@ -1,0 +1,11 @@
+begin;
+create role folio_feed_writer nologin;
+grant folio_feed_writer to authenticator;
+grant usage on schema public to folio_feed_writer;
+grant select,insert,update on public.market_assets,public.shopping_products,public.shopping_offers,public.rent_listings to folio_feed_writer;
+create policy feed_assets on public.market_assets to folio_feed_writer using (source_kind='imported');
+create policy feed_products on public.shopping_products to folio_feed_writer using (product_key like 'off:%');
+create policy feed_prices on public.shopping_offers to folio_feed_writer using (source_kind='imported');
+create policy feed_rent on public.rent_listings to folio_feed_writer using (source_kind='partner');
+alter table public.rent_listings add column feed_active boolean not null default true, add column available_until date;
+commit;
